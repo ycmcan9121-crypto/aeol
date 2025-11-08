@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>간단 야구 타격 게임</title>
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.6.0/lib/p5.min.js"></script>
+  <style>
+    body { margin:0; padding:0; font‑family:sans‑serif; background:#000; color:#fff; text-align:center; }
+    #selectScreen, #gameScreen { padding:20px; }
+    canvas { display: block; margin:0 auto; background:#0a6326; }
+    #info { margin:10px; }
+    button { padding:10px 20px; margin:5px; }
+  </style>
+</head>
+<body>
+  <div id="selectScreen">
+    <h1>선수 선택</h1>
+    <button id="playerBtn1">박민우</button>
+    <button id="playerBtn2">박건우</button>
+    <button id="playerBtn3">전준우</button>
+    <div id="info"></div>
+  </div>
+  <div id="gameScreen" style="display:none;">
+    <h2 id="playerName"></h2>
+    <div id="stats"></div>
+    <div id="info">캔버스를 클릭/터치해서 타격하세요!</div>
+  </div>
+
+  <script>
+    let player = null;
+    let playerStats = null;
+
+    // 공 변수
+    let ballX, ballY;
+    let ballSpeed = 6;
+    let ballRadius = 15;
+    let ballMoving = false;
+
+    function setup() {
+      createCanvas(600, 400).parent(document.body);
+      noLoop();  // 기본 루프 안 돌아가게 설정
+    }
+
+    function draw() {
+      if (!ballMoving) return;
+      background('#0a6326');
+      fill(255);
+      ellipse(ballX, ballY, ballRadius*2, ballRadius*2);
+
+      // 공 이동
+      ballY += ballSpeed;
+
+      // 화면 아래로 내려가면 리셋
+      if (ballY - ballRadius > height) {
+        ballMoving = false;
+        textSize(32);
+        fill('#fff');
+        textAlign(CENTER, CENTER);
+        text('타격 기회를 놓쳤어요!', width/2, height/2);
+      }
+    }
+
+    function mousePressed() {
+      if (!ballMoving) return;
+      // 타격 판정: 클릭 위치 기준으로 성공/실패 계산
+      let dx = mouseX - ballX;
+      let dy = mouseY - ballY;
+      let dist = sqrt(dx*dx + dy*dy);
+      if (dist < ballRadius + 20) {
+        // 성공
+        let chance = playerStats.power * 0.6 + playerStats.speed * 0.4;
+        let successProb = map(chance, 0, 200, 0.3, 0.9);
+        if (random() < successProb) {
+          let hrProb = map(playerStats.power, 0, 100, 0.1, 0.5);
+          if (random() < hrProb) {
+            alert('홈런!! 🎉');
+          } else {
+            alert('안타!!');
+          }
+        } else {
+          alert('아웃!');
+        }
+      } else {
+        alert('타이밍이 늦었어요!');
+      }
+      ballMoving = false;
+    }
+
+    document.getElementById('playerBtn1').onclick = () => selectPlayer('박민우');
+    document.getElementById('playerBtn2').onclick = () => selectPlayer('박건우');
+    document.getElementById('playerBtn3').onclick = () => selectPlayer('전준우');
+
+    function selectPlayer(name) {
+      player = name;
+      playerStats = {
+        contact: floor(random(50, 100)),
+        power: floor(random(50, 100)),
+        speed: floor(random(30, 90))
+      };
+      document.getElementById('selectScreen').style.display = 'none';
+      document.getElementById('gameScreen').style.display = 'block';
+      document.getElementById('playerName').textContent = '선수: ' + player;
+      document.getElementById('stats').textContent = 
+        `컨택트: ${playerStats.contact}  파워: ${playerStats.power}  스피드: ${playerStats.speed}`;
+      startPitch();
+    }
+
+    function startPitch() {
+      // 공 시작 위치 및 움직임 초기화
+      ballX = width/2;
+      ballY = -ballRadius;
+      ballMoving = true;
+      loop();  // draw 루프 재시작
+    }
+  </script>
+</body>
+</html>
+
